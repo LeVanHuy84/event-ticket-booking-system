@@ -1,0 +1,563 @@
+openapi: 3.0.3
+info:
+  title: Concert Ticket Booking API
+  version: 1.0.0
+  description: Simple OpenAPI spec for the startup-scale concert booking backend assignment.
+servers:
+  - url: http://localhost:3000/api
+tags:
+  - name: Auth
+  - name: Concerts
+  - name: Bookings
+  - name: Vouchers
+security:
+  - bearerAuth: []
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Authenticate operator user
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthLoginRequest'
+      responses:
+        '200':
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthLoginResponse'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /concerts:
+    get:
+      tags: [Concerts]
+      summary: List concerts
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConcertListResponse'
+    post:
+      tags: [Concerts]
+      summary: Create concert draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConcertCreateRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConcertResponse'
+        '400':
+          description: Invalid concert data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /concerts/{id}:
+    get:
+      tags: [Concerts]
+      summary: Get concert detail
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConcertResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /bookings:
+    get:
+      tags: [Bookings]
+      summary: List bookings for review
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: bookingCode
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingListResponse'
+    post:
+      tags: [Bookings]
+      summary: Create booking
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingCreateRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingResponse'
+        '409':
+          description: Duplicate or sold out
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Invalid voucher or business rule failure
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /bookings/{bookingCode}:
+    get:
+      tags: [Bookings]
+      summary: Get booking by code
+      parameters:
+        - name: bookingCode
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /bookings/{bookingCode}/cancel:
+    post:
+      tags: [Bookings]
+      summary: Cancel booking
+      parameters:
+        - name: bookingCode
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingResponse'
+        '409':
+          description: Invalid booking state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /bookings/{bookingCode}/pay:
+    post:
+      tags: [Bookings]
+      summary: Complete simulated payment
+      parameters:
+        - name: bookingCode
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Payment accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingResponse'
+        '409':
+          description: Booking is not payable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /concerts/{id}/publish:
+    post:
+      tags: [Concerts]
+      summary: Publish concert
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Published
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConcertResponse'
+        '404':
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /vouchers:
+    post:
+      tags: [Vouchers]
+      summary: Create voucher
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoucherCreateRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoucherResponse'
+        '400':
+          description: Invalid voucher data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Duplicate voucher code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /bookings/{bookingCode}/status:
+    patch:
+      tags: [Bookings]
+      summary: Update booking status
+      parameters:
+        - name: bookingCode
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingStatusUpdateRequest'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingResponse'
+        '409':
+          description: Invalid status transition
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    AuthLoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+    AuthLoginResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            accessToken:
+              type: string
+            user:
+              $ref: '#/components/schemas/UserInfo'
+    UserInfo:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [OPERATOR, ADMIN, CUSTOMER]
+    BookingCreateRequest:
+      type: object
+      required: [concertId, ticketCategoryId, quantity]
+      properties:
+        concertId:
+          type: integer
+          format: int64
+        ticketCategoryId:
+          type: integer
+          format: int64
+        quantity:
+          type: integer
+          minimum: 1
+        voucherCode:
+          type: string
+        idempotencyKey:
+          type: string
+    BookingStatusUpdateRequest:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [RECEIVED, PENDING_PAYMENT, PAID, CANCELLED]
+        reason:
+          type: string
+    BookingData:
+      type: object
+      properties:
+        bookingCode:
+          type: string
+        status:
+          type: string
+          enum: [RECEIVED, PENDING_PAYMENT, PAID, CANCELLED]
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              ticketCategoryId:
+                type: integer
+                format: int64
+              quantity:
+                type: integer
+              unitPrice:
+                type: number
+        subtotalAmount:
+          type: number
+        discountAmount:
+          type: number
+        totalAmount:
+          type: number
+        reservedAt:
+          type: string
+          format: date-time
+        paymentDeadlineAt:
+          type: string
+          format: date-time
+        paidAt:
+          type: string
+          format: date-time
+          nullable: true
+        cancelledAt:
+          type: string
+          format: date-time
+          nullable: true
+        cancelReason:
+          type: string
+          nullable: true
+    BookingResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: '#/components/schemas/BookingData'
+    BookingListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookingData'
+    ConcertCreateRequest:
+      type: object
+      required: [title, eventDate, venueName]
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        eventDate:
+          type: string
+          format: date-time
+        venueName:
+          type: string
+    ConcertData:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        description:
+          type: string
+        eventDate:
+          type: string
+          format: date-time
+        venueName:
+          type: string
+        saleStatus:
+          type: string
+        categories:
+          type: array
+          items:
+            type: object
+            properties:
+              ticketCategoryId:
+                type: integer
+              name:
+                type: string
+              price:
+                type: number
+              currency:
+                type: string
+              availableQuantity:
+                type: integer
+    ConcertResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: '#/components/schemas/ConcertData'
+    ConcertListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: integer
+              title:
+                type: string
+              eventDate:
+                type: string
+                format: date-time
+              venueName:
+                type: string
+              saleStatus:
+                type: string
+              categoryCount:
+                type: integer
+    VoucherCreateRequest:
+      type: object
+      required:
+        [
+          code,
+          discountType,
+          discountValue,
+          usageQuota,
+          perUserLimit,
+          startsAt,
+          endsAt,
+        ]
+      properties:
+        code:
+          type: string
+        description:
+          type: string
+        discountType:
+          type: string
+          enum: [FIXED_AMOUNT]
+        discountValue:
+          type: number
+        usageQuota:
+          type: integer
+          minimum: 1
+        perUserLimit:
+          type: integer
+          minimum: 1
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+    VoucherResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: object
+          properties:
+            id:
+              type: integer
+            code:
+              type: string
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            details:
+              type: object
