@@ -16,7 +16,7 @@ Through the Customer APIs, users can:
 
 The minimum customer API surface is:
 
-- `GET /concerts`
+- `GET /concerts` (with pagination)
 - `GET /concerts/:id`
 - `POST /bookings`
 - `GET /bookings/:bookingCode`
@@ -39,17 +39,40 @@ Common booking fields:
 
 ## Concert APIs
 
-| Method | Path            | Purpose                                    | Important request fields                                                    | Important response fields                                                 | Notes                                      |
-| ------ | --------------- | ------------------------------------------ | --------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------ |
-| `GET`  | `/concerts`     | List published concerts                    | Query filters are optional; no complex pagination rules are documented here | `id`, `title`, `eventDate`, `venueName`, `saleStatus`, categories summary | Only published concerts should be returned |
-| `GET`  | `/concerts/:id` | Get one concert with its ticket categories | `id` path param                                                             | Concert details, categories, category availability                        | Category-level inventory only; no seat map |
+| Method | Path            | Purpose                                    | Query Params                                      | Important response fields                                                          | Notes                                      |
+| ------ | --------------- | ------------------------------------------ | ------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------ |
+| `GET`  | `/concerts`     | List published concerts (paginated)        | `page` (default 1), `limit` (default 20, max 100) | Array of concerts with `id`, `title`, `eventDate`, `venueName`, categories summary | Only published concerts should be returned |
+| `GET`  | `/concerts/:id` | Get one concert with its ticket categories | none                                              | Concert details, categories, category availability                                 | Category-level inventory only; no seat map |
 
 ### Concert Notes
 
 - list responses should only include published concerts
-- detail responses should include active ticket categories and current availability
-- category availability comes from PostgreSQL, not Redis
-- concert detail should include enough information for customers to choose a category without needing a separate seat map
+- detail responses include active ticket categories with pricing and real-time availability
+- availableQuantity is calculated as: totalQuantity - reservedQuantity
+- category data is stable per concert; do not cache for more than 30 seconds due to concurrent bookings
+- category-level inventory only; no seat-map or row/seat-level detail
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": 1,
+      "title": "Summer Live 2026",
+      "eventDate": "2026-08-01T19:00:00.000Z",
+      "venueName": "Central Arena",
+      "saleStatus": "ON_SALE",
+      "categoryCount": 3
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 20,
+    "totalItems": 42,
+    "totalPages": 3
+  }
+}
+```
 
 ## Booking APIs
 
