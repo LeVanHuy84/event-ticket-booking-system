@@ -64,12 +64,13 @@ export class BookingInfrastructureService {
         expirationJobAttempts?: number;
         expirationJobBackoffDelayMs?: number;
       }>('queue');
+      const delay = Math.max(paymentDeadlineAt.getTime() - Date.now(), 0);
       await queue.add(
         BOOKING_EXPIRATION_JOB_NAME,
         { bookingCode },
         {
-          jobId: `booking-expiration:${bookingCode}`,
-          delay: Math.max(paymentDeadlineAt.getTime() - Date.now(), 0),
+          jobId: `booking-expiration-${bookingCode}`,
+          delay: delay,
           attempts: queueConfig?.expirationJobAttempts ?? 3,
           backoff: {
             type: 'exponential',
@@ -79,7 +80,11 @@ export class BookingInfrastructureService {
           removeOnFail: queueConfig?.removeOnFail ?? 50,
         },
       );
-    } catch {
+    } catch (error) {
+      console.error(
+        'BookingInfrastructureService: Failed to schedule expiration job:',
+        error,
+      );
       // best effort
     }
   }

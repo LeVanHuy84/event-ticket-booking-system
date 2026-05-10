@@ -46,12 +46,22 @@ export class BookingExpirationWorkerService
         },
       },
     );
+
+    this.worker.on('error', (err) => {
+      console.error('BookingExpirationWorkerService: Worker error:', err);
+    });
+
+    this.worker.on('failed', (jobId, err) => {
+      console.error('BookingExpirationWorkerService: Job failed:', jobId, err);
+    });
   }
 
   async onModuleDestroy(): Promise<void> {
+    console.log('BookingExpirationWorkerService: Destroying worker...');
     if (this.worker) {
       await this.worker.close();
       this.worker = null;
     }
+    console.log('BookingExpirationWorkerService: Worker destroyed');
   }
 }

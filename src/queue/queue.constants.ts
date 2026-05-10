@@ -1,1 +1,2 @@
 export const QUEUE_CLIENT = 'QUEUE_CLIENT';
+export const QUEUE_SCHEDULER = 'QUEUE_SCHEDULER';
