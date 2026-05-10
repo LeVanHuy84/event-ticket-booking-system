@@ -16,10 +16,11 @@ Optional tools:
 - Postman, for importing and exercising the API collection
 - Docker, if you want to start PostgreSQL and Redis from `docker-compose.yml`
 
-## 2. Clone & Install
+## 2. Extract & Install
+
+Extract zip and navigate to the project directory:
 
 ```bash
-git clone <repo-url>
 cd event-ticket-booking-system
 npm install
 ```
@@ -78,11 +79,12 @@ The TypeORM configuration is in `src/config/database.config.ts`:
 - production uses `migrationsRun: true`
 - entities are loaded from `src/**/*.entity.ts`
 
-This means local development can start with schema sync, and the repository does not currently provide a dedicated migration script in `package.json`.
+This means local development relies on schema synchronization when the app starts. There is no dedicated migration script in `package.json` yet, so do not run the seed command before the app has created the tables.
 
 Seeding:
 
-- `npm run seed:users` exists and runs `scripts/seeds/seed-users.ts`
+- start the app once first (`npm run start:dev`)
+- then run `npm run seed:users`, which runs `scripts/seeds/seed-users.ts`
 
 If you use Docker, the included compose file starts PostgreSQL on `localhost:5432` and Redis on `localhost:6379` with the default values shown above.
 
