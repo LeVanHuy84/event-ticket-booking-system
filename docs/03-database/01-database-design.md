@@ -303,8 +303,6 @@ Recommended uniqueness rules:
 
 ## ERD
 
-The ERD image is stored in [erd.png](erd.png).
-
 ```mermaid
 erDiagram
     concerts ||--o{ ticket_categories : has

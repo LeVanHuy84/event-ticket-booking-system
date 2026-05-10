@@ -6,12 +6,14 @@ Management APIs support the backend dashboard workflows in this assignment. The 
 
 The minimum backoffice API surface is:
 
-- `POST /concerts`
-- `POST /concerts/:id/publish`
-- `POST /vouchers`
-- `GET /bookings`
-- `GET /bookings/:bookingCode`
-- `PATCH /bookings/:bookingCode/status`
+- `POST /operations/concerts`
+- `POST /operations/concerts/:id/categories`
+- `POST /operations/concerts/:id/publish`
+- `POST /operations/vouchers`
+- `GET /operations/bookings` (with pagination)
+- `GET /operations/bookings/:bookingCode`
+- `PATCH /operations/bookings/:bookingCode/status`
+- `GET /operations/vouchers` (with pagination)
 
 ## Authorization
 
@@ -28,22 +30,27 @@ The minimum backoffice API surface is:
 
 ## Concert Management
 
-| Method | Path                     | Purpose                              | Important request fields                         | Important constraints and rules                                  |
-| ------ | ------------------------ | ------------------------------------ | ------------------------------------------------ | ---------------------------------------------------------------- |
-| `POST` | `/concerts`              | Create a concert draft               | `title`, `description`, `eventDate`, `venueName` | Create drafts only; the concert is not visible until published   |
-| `POST` | `/concerts/{id}/publish` | Publish a concert and its categories | `id` path param                                  | Publishing should only expose complete concert and category data |
+| Method | Path                                   | Purpose                              | Important request fields                         | Important constraints and rules                                                       |
+| ------ | -------------------------------------- | ------------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| `POST` | `/operations/concerts`                 | Create a concert draft               | `title`, `description`, `eventDate`, `venueName` | Create drafts only; the concert is not visible until published                        |
+| `POST` | `/operations/concerts/{id}/categories` | Add ticket category to draft concert | `name`, `price`, `totalQuantity`                 | Can only add to unpublished concerts; prices must be > 0; quantities must be > 0      |
+| `POST` | `/operations/concerts/{id}/publish`    | Publish a concert and its categories | `id` path param                                  | Concert must have at least 1 category; publishing locks category definitions in place |
 
 ### Concert Management Notes
 
 - draft creation is useful for preparing content before sales open
-- publish should only be allowed when required concert data is present
+- ticket categories must be added to a draft concert BEFORE publishing
+- price must be a positive integer (in smallest currency unit, e.g. cents)
+- totalQuantity is the initial inventory for the category
+- categories cannot be modified after publishing; this prevents complex inventory reconciliation
 - the published flag should control customer visibility
 
 ## Voucher Management
 
-| Method | Path        | Purpose                   | Important request fields                                                                    | Important constraints and rules                                                |
-| ------ | ----------- | ------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `POST` | `/vouchers` | Create a voucher campaign | `code`, `discountType`, `discountValue`, `usageQuota`, `perUserLimit`, `startsAt`, `endsAt` | Code must be unique; active window must be valid; usage rules must stay simple |
+| Method | Path                   | Purpose                   | Query Params                                      | Important request fields                                                                    | Important constraints and rules                                                |
+| ------ | ---------------------- | ------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `POST` | `/operations/vouchers` | Create a voucher campaign | none                                              | `code`, `discountType`, `discountValue`, `usageQuota`, `perUserLimit`, `startsAt`, `endsAt` | Code must be unique; active window must be valid; usage rules must stay simple |
+| `GET`  | `/operations/vouchers` | List vouchers (paginated) | `page` (default 1), `limit` (default 20, max 100) | none                                                                                        | Lightweight filtering only                                                     |
 
 ### Voucher Management Notes
 
@@ -54,11 +61,11 @@ The minimum backoffice API surface is:
 
 ## Booking Review and Management
 
-| Method  | Path                             | Purpose                        | Important request fields                                   | Important constraints and rules                                                                           |
-| ------- | -------------------------------- | ------------------------------ | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `GET`   | `/bookings`                      | Review bookings                | Optional filters such as `status`, `bookingCode`, `userId` | Keep filtering simple; no heavy reporting assumptions                                                     |
-| `GET`   | `/bookings/{bookingCode}`        | Review one booking in detail   | `bookingCode` path param                                   | `bookingCode`, `status`, amounts, items, deadline, timestamps, audit summary                              |
-| `PATCH` | `/bookings/{bookingCode}/status` | Update booking status manually | `bookingCode` path param, target `status`, optional reason | Allowed transitions must follow the booking lifecycle; inventory and voucher effects must stay consistent |
+| Method  | Path                                        | Purpose                        | Query Params                                                                                  | Important request fields                                   | Important constraints and rules                                                                           |
+| ------- | ------------------------------------------- | ------------------------------ | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `GET`   | `/operations/bookings`                      | Review bookings (paginated)    | `page` (default 1), `limit` (default 20, max 100), optional `status`, `bookingCode`, `userId` | none                                                       | Keep filtering simple; no heavy reporting assumptions                                                     |
+| `GET`   | `/operations/bookings/{bookingCode}`        | Review one booking in detail   | none                                                                                          | `bookingCode` path param                                   | `bookingCode`, `status`, amounts, items, deadline, timestamps, audit summary                              |
+| `PATCH` | `/operations/bookings/{bookingCode}/status` | Update booking status manually | none                                                                                          | `bookingCode` path param, target `status`, optional reason | Allowed transitions must follow the booking lifecycle; inventory and voucher effects must stay consistent |
 
 ### Booking Management Notes
 
@@ -67,6 +74,8 @@ The minimum backoffice API surface is:
 - manual updates should reject invalid lifecycle transitions
 - status changes that cancel unpaid bookings must restore inventory safely
 - status changes to `PAID` should only happen when the booking is actually payable
+- pagination uses `page` and `limit` query parameters for list endpoints
+- list response includes pagination metadata in `meta` field
 
 ## Management Rules
 
@@ -131,5 +140,55 @@ The minimum backoffice API surface is:
 ## Response Expectations
 
 - create endpoints should return the newly created or updated record
-- list endpoints should return small arrays suitable for the dashboard
+- list endpoints should return paginated results with `data`, `meta` fields
+- list response metadata includes `page`, `limit`, `totalItems`, `totalPages`
 - log endpoints should return the most recent manual actions first
+
+## Example Paginated Responses
+
+### Bookings List Response
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "bookingCode": "BK-20260509-0001",
+      "status": "PENDING_PAYMENT",
+      "totalAmount": 180000,
+      "reservedAt": "2026-05-09T09:15:00.000Z",
+      "paymentDeadlineAt": "2026-05-09T10:15:00.000Z"
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 20,
+    "totalItems": 256,
+    "totalPages": 13
+  }
+}
+```
+
+### Vouchers List Response
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": 1,
+      "code": "WELCOME50",
+      "discountType": "FIXED_AMOUNT",
+      "discountValue": 50000,
+      "usageQuota": 100,
+      "usedCount": 45
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 20,
+    "totalItems": 12,
+    "totalPages": 1
+  }
+}
+```

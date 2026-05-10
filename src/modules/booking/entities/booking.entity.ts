@@ -5,12 +5,16 @@ import {
   JoinColumn,
   ManyToOne,
   OneToMany,
+  OneToOne,
 } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { Concert } from '../../concert/entities/concert.entity';
 import { User } from '../../auth/entities/user.entity';
 import { BookingStatus } from './booking-status.enum';
 import { BookingItem } from './booking-item.entity';
+import { BookingStatusHistory } from './booking-status-history.entity';
+import { VoucherUsage } from '../../voucher/entities/voucher-usage.entity';
+import { PaymentSession } from '../../payment/entities/payment-session.entity';
 
 @Entity({ name: 'bookings' })
 @Index('idx_bookings_booking_code', ['bookingCode'], { unique: true })
@@ -93,4 +97,13 @@ export class Booking extends BaseEntity {
     cascade: ['insert', 'update'],
   })
   items: BookingItem[];
+
+  @OneToMany(() => BookingStatusHistory, (history) => history.booking)
+  statusHistory: BookingStatusHistory[];
+
+  @OneToMany(() => VoucherUsage, (usage) => usage.booking)
+  voucherUsages: VoucherUsage[];
+
+  @OneToOne(() => PaymentSession, (paymentSession) => paymentSession.booking)
+  paymentSession: PaymentSession;
 }

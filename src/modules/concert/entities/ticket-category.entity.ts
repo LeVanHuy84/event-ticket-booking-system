@@ -2,7 +2,7 @@ import { Column, Entity, Index, ManyToOne, OneToMany, OneToOne } from 'typeorm';
 import { BaseEntity } from '../../../common/entities/base.entity';
 import { Concert } from './concert.entity';
 import { TicketInventory } from './ticket-inventory.entity';
-import { BookingItem } from 'src/modules/booking/entities';
+import { BookingItem } from '../../booking/entities';
 
 @Entity({ name: 'ticket_categories' })
 @Index(['concert'])

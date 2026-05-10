@@ -1,12 +1,40 @@
 import { Controller, Get } from '@nestjs/common';
-import { AppService } from './app.service';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Public } from './common/decorators/public.decorator';
 
-@Controller()
+@ApiTags('Health')
+@Controller({
+  path: 'health',
+  version: '1',
+})
 export class AppController {
-  constructor(private readonly appService: AppService) {}
-
   @Get()
-  getHello(): string {
-    return this.appService.getHello();
+  @Public()
+  @ApiOperation({
+    summary: 'Health check',
+    description: 'Check API availability and service status',
+  })
+  @ApiOkResponse({
+    description: 'Service is healthy',
+    schema: {
+      example: {
+        success: true,
+        data: {
+          status: 'ok',
+          service: 'event-ticket-booking-system',
+          timestamp: '2026-05-10T08:00:00.000Z',
+        },
+      },
+    },
+  })
+  healthCheck() {
+    return {
+      success: true,
+      data: {
+        status: 'ok',
+        service: 'event-ticket-booking-system',
+        timestamp: new Date().toISOString(),
+      },
+    };
   }
 }

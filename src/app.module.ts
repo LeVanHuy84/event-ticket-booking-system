@@ -2,13 +2,14 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule, TypeOrmModuleOptions } from '@nestjs/typeorm';
 import { AppController } from './app.controller';
-import { AppService } from './app.service';
 import { databaseConfig, redisConfig, appConfig, queueConfig } from './config';
 import { validationSchema } from './config/validation.schema';
 import { RedisModule } from './redis/redis.module';
 import { QueueModule } from './queue/queue.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ConcertModule } from './modules/concert/concert.module';
+import { BookingModule } from './modules/booking/booking.module';
+import { VoucherModule } from './modules/voucher/voucher.module';
 
 @Module({
   imports: [
@@ -28,10 +29,12 @@ import { ConcertModule } from './modules/concert/concert.module';
     }),
     AuthModule,
     ConcertModule,
+    BookingModule,
+    VoucherModule,
     RedisModule,
     QueueModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [],
 })
 export class AppModule {}

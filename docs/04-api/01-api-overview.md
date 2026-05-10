@@ -19,22 +19,32 @@ This API section covers the local startup backend assignment only. It documents 
 | Bookings | Reserve inventory, track status, cancel unpaid bookings, and complete simulated payment |
 | Vouchers | Create voucher campaigns and validate voucher usage                                     |
 
-## Minimum Required API Set
+## API Organization
 
-The documented endpoints below are the baseline assignment scope.
+### Customer APIs
 
-- `POST /auth/login`
+Customer APIs support public concert browsing and customer booking workflows:
+
 - `GET /concerts`
 - `GET /concerts/:id`
-- `POST /concerts`
-- `POST /concerts/:id/publish`
 - `POST /bookings`
-- `GET /bookings`
 - `GET /bookings/:bookingCode`
-- `PATCH /bookings/:bookingCode/status`
 - `POST /bookings/:bookingCode/cancel`
 - `POST /bookings/:bookingCode/pay`
-- `POST /vouchers`
+
+### Operation APIs
+
+Operation APIs support internal operator/admin workflows and use the `/operations/*` namespace:
+
+- `POST /auth/login`
+- `POST /operations/concerts`
+- `POST /operations/concerts/:id/categories`
+- `POST /operations/concerts/:id/publish`
+- `GET /operations/bookings`
+- `GET /operations/bookings/:bookingCode`
+- `PATCH /operations/bookings/:bookingCode/status`
+- `POST /operations/vouchers`
+- `GET /operations/vouchers`
 
 The scope is intentionally small, but every endpoint above should be described clearly in Swagger and kept consistent with the lifecycle rules in the architecture docs.
 
@@ -95,6 +105,46 @@ Most endpoints return a simple JSON object.
 ```
 
 When an error happens, return a consistent error body with `code`, `message`, and optional `details`.
+
+## Pagination Standard
+
+All list endpoints support consistent pagination with query parameters:
+
+| Query Param | Type    | Default | Notes         |
+| ----------- | ------- | ------- | ------------- |
+| page        | integer | 1       | starts from 1 |
+| limit       | integer | 20      | max 100       |
+
+Paginated endpoints include these in the response:
+
+| Meta Field | Type    | Notes                 |
+| ---------- | ------- | --------------------- |
+| page       | integer | current page number   |
+| limit      | integer | items per page        |
+| totalItems | integer | total number of items |
+| totalPages | integer | total number of pages |
+
+Example paginated response:
+
+```json
+{
+  "success": true,
+  "data": [
+    {
+      "id": 1,
+      "title": "Summer Live 2026",
+      "eventDate": "2026-08-01T19:00:00.000Z",
+      "venueName": "Central Arena"
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "limit": 20,
+    "totalItems": 125,
+    "totalPages": 7
+  }
+}
+```
 
 ## API Modules
 

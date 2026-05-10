@@ -10,6 +10,7 @@ tags:
   - name: Concerts
   - name: Bookings
   - name: Vouchers
+  - name: Operations
 security:
   - bearerAuth: []
 paths:
@@ -37,10 +38,29 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+
+  # Customer APIs - Concerts
+
   /concerts:
     get:
       tags: [Concerts]
-      summary: List concerts
+      summary: List published concerts (paginated)
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
       responses:
         '200':
           description: OK
@@ -48,28 +68,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ConcertListResponse'
-    post:
-      tags: [Concerts]
-      summary: Create concert draft
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ConcertCreateRequest'
-      responses:
-        '201':
-          description: Created
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ConcertResponse'
-        '400':
-          description: Invalid concert data
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
+
   /concerts/{id}:
     get:
       tags: [Concerts]
@@ -94,28 +93,10 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+
+  # Customer APIs - Bookings
+
   /bookings:
-    get:
-      tags: [Bookings]
-      summary: List bookings for review
-      parameters:
-        - name: status
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: bookingCode
-          in: query
-          required: false
-          schema:
-            type: string
-      responses:
-        '200':
-          description: OK
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/BookingListResponse'
     post:
       tags: [Bookings]
       summary: Create booking
@@ -150,6 +131,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+
   /bookings/{bookingCode}:
     get:
       tags: [Bookings]
@@ -173,6 +155,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+
   /bookings/{bookingCode}/cancel:
     post:
       tags: [Bookings]
@@ -196,6 +179,7 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+
   /bookings/{bookingCode}/pay:
     post:
       tags: [Bookings]
@@ -219,10 +203,80 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-  /concerts/{id}/publish:
+
+  # Operation APIs - Concerts
+
+  /operations/concerts:
     post:
-      tags: [Concerts]
-      summary: Publish concert
+      tags: [Operations]
+      summary: Create concert draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConcertCreateRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConcertResponse'
+        '400':
+          description: Invalid concert data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /operations/concerts/{id}/categories:
+    post:
+      tags: [Operations]
+      summary: Add ticket category to concert draft
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TicketCategoryCreateRequest'
+      responses:
+        '201':
+          description: Category added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketCategoryResponse'
+        '400':
+          description: Invalid category data (price/quantity must be > 0)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Cannot add category to published concert
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Concert not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /operations/concerts/{id}/publish:
+    post:
+      tags: [Operations]
+      summary: Publish concert (must have at least 1 category)
       parameters:
         - name: id
           in: path
@@ -243,38 +297,85 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-  /vouchers:
-    post:
-      tags: [Vouchers]
-      summary: Create voucher
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/VoucherCreateRequest'
+        '422':
+          description: Concert must have at least 1 category before publishing
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # Operation APIs - Bookings
+
+  /operations/bookings:
+    get:
+      tags: [Operations]
+      summary: List bookings for review (paginated)
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: bookingCode
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: userId
+          in: query
+          required: false
+          schema:
+            type: integer
       responses:
-        '201':
-          description: Created
+        '200':
+          description: OK
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/VoucherResponse'
-        '400':
-          description: Invalid voucher data
+                $ref: '#/components/schemas/BookingPaginatedListResponse'
+
+  /operations/bookings/{bookingCode}:
+    get:
+      tags: [Operations]
+      summary: Get booking by code (operation detail)
+      parameters:
+        - name: bookingCode
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingResponse'
+        '404':
+          description: Not found
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '409':
-          description: Duplicate voucher code
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-  /bookings/{bookingCode}/status:
+
+  /operations/bookings/{bookingCode}/status:
     patch:
-      tags: [Bookings]
+      tags: [Operations]
       summary: Update booking status
       parameters:
         - name: bookingCode
@@ -301,12 +402,93 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+
+  # Operation APIs - Vouchers
+
+  /operations/vouchers:
+    post:
+      tags: [Operations]
+      summary: Create voucher campaign
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VoucherCreateRequest'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoucherResponse'
+        '400':
+          description: Invalid voucher data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Duplicate voucher code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    get:
+      tags: [Operations]
+      summary: List vouchers (paginated)
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 1
+            minimum: 1
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VoucherPaginatedListResponse'
+
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
+
   schemas:
+    # Shared Schemas
+
+    Pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+          description: Current page number (starts from 1)
+        limit:
+          type: integer
+          description: Items per page
+        totalItems:
+          type: integer
+          description: Total number of items
+        totalPages:
+          type: integer
+          description: Total number of pages
+
+    # Auth Schemas
+
     AuthLoginRequest:
       type: object
       required: [email, password]
@@ -316,6 +498,7 @@ components:
           format: email
         password:
           type: string
+
     AuthLoginResponse:
       type: object
       properties:
@@ -328,6 +511,7 @@ components:
               type: string
             user:
               $ref: '#/components/schemas/UserInfo'
+
     UserInfo:
       type: object
       properties:
@@ -340,6 +524,9 @@ components:
         role:
           type: string
           enum: [OPERATOR, ADMIN, CUSTOMER]
+
+    # Booking Schemas
+
     BookingCreateRequest:
       type: object
       required: [concertId, ticketCategoryId, quantity]
@@ -357,6 +544,7 @@ components:
           type: string
         idempotencyKey:
           type: string
+
     BookingStatusUpdateRequest:
       type: object
       required: [status]
@@ -366,6 +554,7 @@ components:
           enum: [RECEIVED, PENDING_PAYMENT, PAID, CANCELLED]
         reason:
           type: string
+
     BookingData:
       type: object
       properties:
@@ -409,6 +598,7 @@ components:
         cancelReason:
           type: string
           nullable: true
+
     BookingResponse:
       type: object
       properties:
@@ -416,6 +606,7 @@ components:
           type: boolean
         data:
           $ref: '#/components/schemas/BookingData'
+
     BookingListResponse:
       type: object
       properties:
@@ -425,6 +616,21 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/BookingData'
+
+    BookingPaginatedListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/BookingData'
+        meta:
+          $ref: '#/components/schemas/Pagination'
+
+    # Concert Schemas
+
     ConcertCreateRequest:
       type: object
       required: [title, eventDate, venueName]
@@ -438,6 +644,62 @@ components:
           format: date-time
         venueName:
           type: string
+
+    TicketCategoryCreateRequest:
+      type: object
+      required: [name, price, totalQuantity]
+      properties:
+        name:
+          type: string
+          description: Category name (e.g., VIP, Standard)
+          example: VIP
+        price:
+          type: integer
+          description: Price in smallest currency unit (e.g., cents)
+          example: 150000
+          minimum: 1
+        totalQuantity:
+          type: integer
+          description: Total number of tickets available for this category
+          example: 100
+          minimum: 1
+
+    TicketCategory:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        concertId:
+          type: integer
+          format: int64
+        name:
+          type: string
+          description: Category name
+        price:
+          type: integer
+          description: Price in smallest currency unit
+        totalQuantity:
+          type: integer
+          description: Total tickets for this category
+        reservedQuantity:
+          type: integer
+          description: Currently reserved (not yet paid)
+        availableQuantity:
+          type: integer
+          description: Remaining tickets available for booking
+        createdAt:
+          type: string
+          format: date-time
+
+    TicketCategoryResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: '#/components/schemas/TicketCategory'
+
     ConcertData:
       type: object
       properties:
@@ -455,21 +717,13 @@ components:
           type: string
         saleStatus:
           type: string
+          description: Concert status (DRAFT, ON_SALE, SOLD_OUT, CLOSED)
         categories:
           type: array
+          description: Ticket categories for this concert (empty for drafts)
           items:
-            type: object
-            properties:
-              ticketCategoryId:
-                type: integer
-              name:
-                type: string
-              price:
-                type: number
-              currency:
-                type: string
-              availableQuantity:
-                type: integer
+            $ref: '#/components/schemas/TicketCategory'
+
     ConcertResponse:
       type: object
       properties:
@@ -477,6 +731,24 @@ components:
           type: boolean
         data:
           $ref: '#/components/schemas/ConcertData'
+
+    ConcertListItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        eventDate:
+          type: string
+          format: date-time
+        venueName:
+          type: string
+        saleStatus:
+          type: string
+        categoryCount:
+          type: integer
+
     ConcertListResponse:
       type: object
       properties:
@@ -485,21 +757,12 @@ components:
         data:
           type: array
           items:
-            type: object
-            properties:
-              id:
-                type: integer
-              title:
-                type: string
-              eventDate:
-                type: string
-                format: date-time
-              venueName:
-                type: string
-              saleStatus:
-                type: string
-              categoryCount:
-                type: integer
+            $ref: '#/components/schemas/ConcertListItem'
+        meta:
+          $ref: '#/components/schemas/Pagination'
+
+    # Voucher Schemas
+
     VoucherCreateRequest:
       type: object
       required:
@@ -534,18 +797,51 @@ components:
         endsAt:
           type: string
           format: date-time
+
+    VoucherData:
+      type: object
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+        discountType:
+          type: string
+        discountValue:
+          type: number
+        usageQuota:
+          type: integer
+        usedCount:
+          type: integer
+        startsAt:
+          type: string
+          format: date-time
+        endsAt:
+          type: string
+          format: date-time
+
     VoucherResponse:
       type: object
       properties:
         success:
           type: boolean
         data:
-          type: object
-          properties:
-            id:
-              type: integer
-            code:
-              type: string
+          $ref: '#/components/schemas/VoucherData'
+
+    VoucherPaginatedListResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/VoucherData'
+        meta:
+          $ref: '#/components/schemas/Pagination'
+
+    # Error Schemas
+
     ErrorResponse:
       type: object
       properties:
