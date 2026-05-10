@@ -13,17 +13,31 @@ import { QUEUE_CLIENT } from './queue.constants';
       useFactory: (configService: ConfigService): Queue => {
         const queueName =
           configService.get<string>('queue.name') || 'booking-queue';
-        const redisConfig = configService.get('redis');
+        const redisConfig = configService.get<{
+          host: string;
+          port: number;
+          password?: string;
+        }>('redis');
+        const queueConfig = configService.get<{
+          removeOnComplete?: number;
+          removeOnFail?: number;
+          expirationJobAttempts?: number;
+          expirationJobBackoffDelayMs?: number;
+        }>('queue');
         return new Queue(queueName, {
           connection: {
-            host: redisConfig.host,
-            port: redisConfig.port,
-            password: redisConfig.password,
+            host: redisConfig?.host || 'localhost',
+            port: redisConfig?.port || 6379,
+            password: redisConfig?.password,
           },
           defaultJobOptions: {
-            removeOnComplete:
-              configService.get<number>('queue.removeOnComplete') ?? 100,
-            removeOnFail: configService.get<number>('queue.removeOnFail') ?? 50,
+            attempts: queueConfig?.expirationJobAttempts ?? 3,
+            backoff: {
+              type: 'exponential',
+              delay: queueConfig?.expirationJobBackoffDelayMs ?? 5000,
+            },
+            removeOnComplete: queueConfig?.removeOnComplete ?? 100,
+            removeOnFail: queueConfig?.removeOnFail ?? 50,
           },
         });
       },

@@ -1,49 +1,80 @@
-# docs/01-project-overview/project-scope.md
-
 # Project Scope
 
 ## Scope Definition
 
 This project focuses on designing and implementing a backend system for a Concert Ticket Booking Platform.
 
-The implementation prioritizes core booking workflows, flash-sale handling strategies, and operational management APIs.
+The implementation prioritizes core booking workflows, inventory consistency, concurrency handling, and operational management APIs.
 
-The system is intentionally scoped to demonstrate backend architecture and engineering decisions within the assignment timeframe.
+The system is intentionally scoped to demonstrate backend architecture, transactional correctness, and engineering decisions within the assignment timeframe.
 
-## API Scope
+---
+
+# API Scope
 
 The implementation focuses on a small but complete backend API surface for the assignment.
 
-### Customer API Scope
+## Customer API Scope
 
-- Browse concerts
-- View ticket categories, prices, and availability
+Customers can:
+
+- Browse published concerts
+- View ticket categories, prices, and ticket availability
 - Create booking requests
 - Apply promotional vouchers during booking
 - View booking details and booking status
+- Cancel unpaid bookings
+- Complete simulated payment for pending bookings
 
-### Operation API Scope
+Supported customer APIs include:
 
-- Create and publish concert ticket inventory
+- `GET /concerts`
+- `GET /concerts/:id`
+- `POST /bookings`
+- `GET /bookings/:bookingCode`
+- `POST /bookings/:bookingCode/cancel`
+- `POST /bookings/:bookingCode/pay`
+
+---
+
+## Operation API Scope
+
+Operators and administrators can:
+
+- Authenticate with lightweight JWT-based authentication
+- Create and publish concerts
+- Create concert ticket categories and inventory
 - View booking records and booking statuses
 - Validate ticket availability
 - Create voucher campaigns
 - Review failed or suspicious bookings
 - Manually update booking statuses when operational handling is required
 
-The API contract and example payloads should be documented in Swagger, and the implementation should stay aligned with this scope.
+Supported operation APIs include:
+
+- `POST /auth/login`
+- `POST /operations/concerts`
+- `POST /operations/concerts/:id/categories`
+- `POST /operations/concerts/:id/publish`
+- `GET /operations/bookings`
+- `GET /operations/bookings/:bookingCode`
+- `PATCH /operations/bookings/:bookingCode/status`
+- `POST /operations/vouchers`
+- `GET /operations/vouchers`
+
+The API contract and example payloads should be documented in Swagger and remain aligned with this scope.
 
 ---
 
 # Supported Features
 
-## 1. Customer APIs
+## 1. Customer Booking Workflows
 
 ### Browse Concerts
 
 Customers can:
 
-- View available concerts
+- View published concerts
 - View ticket categories
 - View ticket prices
 - View ticket availability
@@ -54,15 +85,18 @@ Customers can:
 
 - Select ticket category
 - Reserve ticket quantity
-- Apply promotional voucher
+- Apply promotional vouchers
 - Create booking requests
+- Retry booking safely using idempotency keys
 
-### Track Booking Status
+### Booking Lifecycle
 
 Customers can:
 
 - View booking details
 - Track booking status transitions
+- Cancel unpaid bookings
+- Complete simulated payment
 
 Supported booking statuses:
 
@@ -71,30 +105,22 @@ Supported booking statuses:
 - PAID
 - CANCELLED
 
-Expired bookings are automatically transitioned to CANCELLED after timeout (e.g., 15 minutes) rather than exposed as a separate public status.
+Expired unpaid bookings are automatically transitioned to `CANCELLED` after timeout rather than exposed as a separate public status.
 
 ---
 
-## 2. Operation APIs
+## 2. Operation Workflows
 
 Operators and administrators can:
 
-- Create and publish concert ticket inventory
-- View booking records and booking statuses
-- Validate ticket availability
-- Create and manage promotional voucher campaigns
-- Review failed or suspicious bookings
-- Manually update booking statuses when operational handling is required
+- Create concerts
+- Publish ticket inventory
+- Create voucher campaigns
+- View booking information
+- Review suspicious or failed bookings
+- Update booking statuses manually
 
 Current operational scope intentionally focuses on essential management workflows only.
-
-The current implementation supports:
-
-- Creating concerts
-- Publishing ticket inventory
-- Creating voucher campaigns with a fixed-scope lifecycle
-- Viewing booking information
-- Updating booking statuses manually
 
 The following management features are intentionally excluded from scope:
 
@@ -103,6 +129,7 @@ The following management features are intentionally excluded from scope:
 - Updating voucher configurations
 - Deleting vouchers
 - Advanced reporting and analytics
+- Refund processing tools
 
 ---
 
@@ -121,7 +148,24 @@ Supported voucher type:
 
 ---
 
-## 4. Flash Sale Protection
+## 4. Payment Session Handling
+
+The system does not integrate with real payment providers.
+
+Instead, a lightweight payment session workflow is modeled within the booking lifecycle to simulate pending and completed payment states.
+
+This allows the system to demonstrate:
+
+- Pending payment flows
+- Payment timeout behavior
+- Booking expiration handling
+- Booking state transitions
+
+No external payment gateway integration is included.
+
+---
+
+## 5. Flash Sale Protection
 
 The system includes strategies for:
 
@@ -130,19 +174,24 @@ The system includes strategies for:
 - Preventing duplicate bookings
 - Limiting voucher abuse
 - Smoothing traffic spikes using asynchronous processing
-- Considering idempotency keys or request deduplication strategies for retry-safe booking operations
+- Supporting retry-safe booking creation with idempotency keys
+
+Concurrency handling may include:
+
+- Database row locking
+- Transaction boundaries
+- Redis coordination
+- Background expiration jobs
 
 ---
 
 # Out of Scope
 
-The following features are intentionally not implemented in this project.
+The following features are intentionally excluded from this project.
 
-## Payment Gateway Integration
+## Real Payment Gateway Integration
 
-The system does not integrate with real payment providers.
-
-Payment processing is simulated to focus on booking flow architecture.
+The system does not integrate with Stripe, PayPal, VNPay, or other real payment providers.
 
 ---
 
@@ -166,9 +215,11 @@ Email, SMS, and push notifications are not implemented.
 
 ---
 
-## Authentication Providers
+## Third-Party Authentication Providers
 
-Third-party authentication providers such as Google or Facebook Login are not implemented.
+OAuth providers such as Google Login or Facebook Login are not implemented.
+
+Only lightweight JWT-based authentication is included for operator workflows.
 
 ---
 
@@ -200,13 +251,14 @@ The project uses a modular monolith architecture.
 
 Modules are separated by business domain to support maintainability and future scalability.
 
-Current planned modules:
+Current modules include:
 
+- Auth Module
 - Concert Module
 - Booking Module
 - Voucher Module
-- Operation Module
-- Payment Simulation Module
+
+Payment session handling is currently included inside the Booking Module for simplicity, but it could be extracted into a dedicated Payment Module in a larger system.
 
 ---
 
@@ -215,8 +267,46 @@ Current planned modules:
 The project may include:
 
 - PostgreSQL for transactional data
-- Redis for caching and concurrency handling
+- Redis for caching and concurrency coordination
 - BullMQ for asynchronous job processing
+
+PostgreSQL is treated as the durable source of truth, while Redis is used as a coordination and optimization layer.
+
+---
+
+# API Conventions
+
+## Authentication
+
+- Public concert browsing APIs are accessible without authentication
+- Operator APIs require JWT bearer authentication
+- Customer booking ownership may optionally use lightweight bearer authentication
+
+The project intentionally excludes refresh-token flows and advanced identity management.
+
+---
+
+## Idempotency
+
+Booking creation supports optional idempotency keys.
+
+Repeated booking requests using the same idempotency key should return the same booking result instead of creating duplicate bookings.
+
+---
+
+## Pagination
+
+List endpoints support pagination using:
+
+- `page`
+- `limit`
+
+Paginated responses include metadata such as:
+
+- `page`
+- `limit`
+- `totalItems`
+- `totalPages`
 
 ---
 
@@ -225,20 +315,23 @@ The project may include:
 The implementation prioritizes:
 
 1. Booking correctness
-2. Concurrency handling
-3. Clear architecture structure
+2. Inventory consistency
+3. Concurrency handling
 4. Data consistency
-5. Maintainable code organization
+5. Clear architecture structure
+6. Maintainable code organization
 
 Feature completeness is considered secondary to engineering quality and design reasoning.
 
-## Engineering Deliverables
+---
+
+# Engineering Deliverables
 
 The project also includes:
 
-- API documentation using Swagger
+- Swagger API documentation
 - Postman collection for API testing
 - Local setup and run instructions
 - Coding conventions and project structure guidelines
-- How to add a new API
-- How to run unit tests
+- Documentation for adding new APIs
+- Unit testing support

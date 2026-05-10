@@ -1,0 +1,2486 @@
+openapi: 3.0.0
+paths:
+  /api/v1/auth/login:
+    post:
+      operationId: AuthController_login_v1
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthLoginRequestDto'
+            example:
+              email: operator@example.com
+              password: password123
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthLoginResponseDto'
+              example:
+                success: true
+                data:
+                  accessToken: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsImlhdCI6MTcxNjQ1MjAwMH0.token
+                  user:
+                    id: 1
+                    email: operator@example.com
+                    role: OPERATOR
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      summary: Login with email and password
+      tags:
+        - Auth
+  /api/v1/concerts:
+    get:
+      description: Returns a paginated list of all published concerts available for booking
+      operationId: ConcertCustomerController_listConcerts_v1
+      parameters:
+        - name: page
+          required: false
+          in: query
+          description: Page number (1-indexed)
+          schema:
+            minimum: 1
+            default: 1
+            example: 1
+            type: integer
+        - name: limit
+          required: false
+          in: query
+          description: Items per page
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 20
+            example: 20
+            type: integer
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - type: object
+                    properties:
+                      success:
+                        type: boolean
+                        example: true
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/GetConcertListItemDto'
+                      meta:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            example: 1
+                          limit:
+                            type: integer
+                            example: 20
+                          totalItems:
+                            type: integer
+                            example: 125
+                          totalPages:
+                            type: integer
+                            example: 7
+              example:
+                success: true
+                data:
+                  - id: 1
+                    title: Summer Live 2026
+                    eventDate: 2026-08-01T19:00:00.000Z
+                    venueName: Central Arena
+                    saleStatus: PUBLISHED
+                    categoryCount: 3
+                  - id: 2
+                    title: Rock Festival 2026
+                    eventDate: 2026-09-15T18:00:00.000Z
+                    venueName: Open Air Stadium
+                    saleStatus: PUBLISHED
+                    categoryCount: 4
+                meta:
+                  page: 1
+                  limit: 20
+                  totalItems: 25
+                  totalPages: 2
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      security: &a1
+        - bearerAuth: []
+      summary: List published concerts
+      tags: &a2
+        - Concerts
+  /api/v1/concerts/{id}:
+    get:
+      description:
+        Returns detailed information about a published concert including
+        all ticket categories and availability
+      operationId: ConcertCustomerController_getConcertDetail_v1
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Concert identifier
+          schema:
+            example: 1
+            type: integer
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetConcertDetailDto'
+              example:
+                success: true
+                data:
+                  id: 1
+                  title: Summer Live 2026
+                  description: Experience an unforgettable night of live music featuring top artists.
+                  eventDate: 2026-08-01T19:00:00.000Z
+                  venueName: Central Arena
+                  saleStatus: PUBLISHED
+                  categories:
+                    - id: 1
+                      name: VIP
+                      price: '150.00'
+                      currency: VND
+                      availableQuantity: 450
+                      sortOrder: 1
+                      isActive: true
+                    - id: 2
+                      name: Standard
+                      price: '100.00'
+                      currency: VND
+                      availableQuantity: 800
+                      sortOrder: 2
+                      isActive: true
+                  createdAt: 2026-01-01T00:00:00.000Z
+                  updatedAt: 2026-05-09T09:00:00.000Z
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      security: *a1
+      summary: Get concert details
+      tags: *a2
+  /api/v1/operations/concerts:
+    post:
+      description:
+        Create a new concert draft. Concert will be in DRAFT status and not
+        visible to customers until published.
+      operationId: ConcertOperationController_createConcert_v1
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateConcertDto'
+            example:
+              title: Summer Live 2026
+              description: Experience an unforgettable night of live music with top performing artists.
+              eventDate: 2026-08-01T19:00:00.000Z
+              venueName: Central Arena
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationConcertResponseDto'
+              example:
+                success: true
+                data:
+                  id: 1
+                  title: Summer Live 2026
+                  description: Experience an unforgettable night of live music with top performing artists.
+                  eventDate: 2026-08-01T19:00:00.000Z
+                  venueName: Central Arena
+                  saleStatus: DRAFT
+                  createdAt: 2026-05-09T09:00:00.000Z
+                  updatedAt: 2026-05-09T09:00:00.000Z
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      security: &a3
+        - bearerAuth: []
+      summary: Create a concert draft
+      tags: &a4
+        - Operations - Concerts
+  /api/v1/operations/concerts/{id}/status:
+    patch:
+      description: Publish a concert draft to make it visible to customers for booking
+      operationId: ConcertOperationController_updateConcertStatus_v1
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Concert identifier
+          schema:
+            example: 1
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateConcertStatusDto'
+            example:
+              saleStatus: PUBLISHED
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationConcertResponseDto'
+              example:
+                success: true
+                data:
+                  id: 1
+                  title: Summer Live 2026
+                  description: Experience an unforgettable night of live music
+                  eventDate: 2026-08-01T19:00:00.000Z
+                  venueName: Central Arena
+                  saleStatus: PUBLISHED
+                  createdAt: 2026-05-09T09:00:00.000Z
+                  updatedAt: 2026-05-10T10:00:00.000Z
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      security: *a3
+      summary: Update concert status
+      tags: *a4
+  /api/v1/operations/concerts/{id}/categories:
+    post:
+      description:
+        Add a new ticket category (e.g., VIP, Standard) to a concert draft
+        with pricing and quantity
+      operationId: ConcertOperationController_createCategory_v1
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Concert identifier
+          schema:
+            example: 1
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTicketCategoryDto'
+            example:
+              name: VIP
+              price: 150000
+              totalQuantity: 100
+              currency: VND
+              sortOrder: 1
+              isActive: true
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketCategoryResponseDto'
+              example:
+                success: true
+                data:
+                  id: 1
+                  concertId: 1
+                  name: VIP
+                  price: '150000'
+                  currency: VND
+                  sortOrder: 1
+                  isActive: true
+                  totalQuantity: 100
+                  reservedQuantity: 0
+                  availableQuantity: 100
+                  createdAt: 2026-05-09T09:00:00.000Z
+                  updatedAt: 2026-05-09T09:00:00.000Z
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      security: *a3
+      summary: Create a ticket category for concert
+      tags: *a4
+  /api/v1/bookings:
+    post:
+      description: Create a booking, reserve inventory, apply voucher usage if
+        present, and schedule expiration.
+      operationId: BookingCustomerController_createBooking_v1
+      parameters:
+        - name: idempotency-key
+          required: false
+          in: header
+          description: Optional idempotency key to prevent duplicate booking creation
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBookingDto'
+            example:
+              concertId: 1
+              ticketCategoryId: 12
+              quantity: 2
+              voucherCode: WELCOME50
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetBookingDetailDto'
+              example:
+                success: true
+                data:
+                  bookingCode: BK20260510001
+                  status: PENDING_PAYMENT
+                  concertTitle: Summer Live 2026
+                  eventDate: 2026-08-01T19:00:00.000Z
+                  subtotalAmount: '300.00'
+                  discountAmount: '30.00'
+                  totalAmount: '270.00'
+                  reservedAt: 2026-05-10T10:00:00.000Z
+                  paymentDeadlineAt: 2026-05-10T11:00:00.000Z
+                  paidAt: null
+                  cancelledAt: null
+                  cancelReason: null
+                  voucherCode: WELCOME50
+                  voucherDiscountAmount: '30.00'
+                  items:
+                    - ticketCategoryId: 12
+                      categoryName: VIP
+                      quantity: 2
+                      unitPrice: '150.00'
+                      lineTotal: '300.00'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      security: &a5
+        - bearerAuth: []
+      summary: Create booking
+      tags: &a6
+        - Bookings
+  /api/v1/bookings/{bookingCode}:
+    get:
+      description:
+        Retrieve detailed information about a booking by its booking code.
+        Customer can only view their own bookings.
+      operationId: BookingCustomerController_getBooking_v1
+      parameters:
+        - name: bookingCode
+          required: true
+          in: path
+          description: Unique booking code (e.g., BK20260510001)
+          schema:
+            example: BK20260510001
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetBookingDetailDto'
+              example:
+                success: true
+                data:
+                  bookingCode: BK20260510001
+                  status: PENDING_PAYMENT
+                  concertTitle: Summer Live 2026
+                  eventDate: 2026-08-01T19:00:00.000Z
+                  subtotalAmount: '300.00'
+                  discountAmount: '30.00'
+                  totalAmount: '270.00'
+                  reservedAt: 2026-05-10T10:00:00.000Z
+                  paymentDeadlineAt: 2026-05-10T11:00:00.000Z
+                  paidAt: null
+                  cancelledAt: null
+                  cancelReason: null
+                  voucherCode: WELCOME50
+                  voucherDiscountAmount: '30.00'
+                  items:
+                    - ticketCategoryId: 12
+                      categoryName: VIP
+                      quantity: 2
+                      unitPrice: '150.00'
+                      lineTotal: '300.00'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      security: *a5
+      summary: Get booking details
+      tags: *a6
+  /api/v1/bookings/{bookingCode}/cancel:
+    post:
+      description: Cancel an unpaid booking and restore reserved resources.
+      operationId: BookingCustomerController_cancelBooking_v1
+      parameters:
+        - name: bookingCode
+          required: true
+          in: path
+          description: Unique booking code
+          schema:
+            example: BK20260510001
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelBookingDto'
+            example:
+              reason: Customer requested cancellation
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetBookingDetailDto'
+              example:
+                success: true
+                data:
+                  bookingCode: BK20260510001
+                  status: CANCELLED
+                  concertTitle: Summer Live 2026
+                  eventDate: 2026-08-01T19:00:00.000Z
+                  subtotalAmount: '300.00'
+                  discountAmount: '30.00'
+                  totalAmount: '270.00'
+                  reservedAt: 2026-05-10T10:00:00.000Z
+                  paymentDeadlineAt: null
+                  paidAt: null
+                  cancelledAt: 2026-05-10T10:50:00.000Z
+                  cancelReason: Customer requested cancellation
+                  voucherCode: WELCOME50
+                  voucherDiscountAmount: '30.00'
+                  items:
+                    - ticketCategoryId: 12
+                      categoryName: VIP
+                      quantity: 2
+                      unitPrice: '150.00'
+                      lineTotal: '300.00'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      security: *a5
+      summary: Cancel booking
+      tags: *a6
+  /api/v1/bookings/{bookingCode}/pay:
+    post:
+      description:
+        Mark a pending booking as paid in the local assignment flow. No
+        external gateway is involved.
+      operationId: BookingCustomerController_payBooking_v1
+      parameters:
+        - name: bookingCode
+          required: true
+          in: path
+          description: Unique booking code
+          schema:
+            example: BK20260510001
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetBookingDetailDto'
+              example:
+                success: true
+                data:
+                  bookingCode: BK20260510001
+                  status: PAID
+                  concertTitle: Summer Live 2026
+                  eventDate: 2026-08-01T19:00:00.000Z
+                  subtotalAmount: '300.00'
+                  discountAmount: '30.00'
+                  totalAmount: '270.00'
+                  reservedAt: 2026-05-10T10:00:00.000Z
+                  paymentDeadlineAt: 2026-05-10T11:00:00.000Z
+                  paidAt: 2026-05-10T10:30:00.000Z
+                  cancelledAt: null
+                  cancelReason: null
+                  voucherCode: WELCOME50
+                  voucherDiscountAmount: '30.00'
+                  items:
+                    - ticketCategoryId: 12
+                      categoryName: VIP
+                      quantity: 2
+                      unitPrice: '150.00'
+                      lineTotal: '300.00'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      security: *a5
+      summary: Complete booking payment
+      tags: *a6
+  /api/v1/operations/bookings:
+    get:
+      description:
+        Retrieve a paginated list of all bookings. Supports filtering by
+        status. Only OPERATOR and ADMIN can access.
+      operationId: BookingOperationController_listBookings_v1
+      parameters:
+        - name: page
+          required: false
+          in: query
+          description: Page number (1-indexed)
+          schema:
+            minimum: 1
+            default: 1
+            example: 1
+            type: integer
+        - name: limit
+          required: false
+          in: query
+          description: Items per page
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 20
+            example: 20
+            type: integer
+        - name: status
+          required: false
+          in: query
+          description: Filter by booking status
+          schema:
+            example: PENDING_PAYMENT
+            type: string
+            enum:
+              - RECEIVED
+              - PENDING_PAYMENT
+              - PAID
+              - CANCELLED
+        - name: bookingCode
+          required: false
+          in: query
+          description: Filter by booking code
+          schema:
+            example: BK20260510001
+            type: string
+        - name: userId
+          required: false
+          in: query
+          description: Filter by customer user ID
+          schema:
+            example: 1
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - type: object
+                    properties:
+                      success:
+                        type: boolean
+                        example: true
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/GetBookingListItemDto'
+                      meta:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            example: 1
+                          limit:
+                            type: integer
+                            example: 20
+                          totalItems:
+                            type: integer
+                            example: 125
+                          totalPages:
+                            type: integer
+                            example: 7
+              example:
+                success: true
+                data:
+                  - bookingCode: BK20260510001
+                    status: PENDING_PAYMENT
+                    userId: 1
+                    concertId: 1
+                    concertTitle: Summer Live 2026
+                    totalAmount: '270.00'
+                    reservedAt: 2026-05-10T10:00:00.000Z
+                    paidAt: null
+                    cancelledAt: null
+                  - bookingCode: BK20260510002
+                    status: PAID
+                    userId: 2
+                    concertId: 1
+                    concertTitle: Summer Live 2026
+                    totalAmount: '300.00'
+                    reservedAt: 2026-05-10T09:30:00.000Z
+                    paidAt: 2026-05-10T09:45:00.000Z
+                    cancelledAt: null
+                meta:
+                  page: 1
+                  limit: 20
+                  totalItems: 45
+                  totalPages: 3
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      security: &a7
+        - bearerAuth: []
+      summary: List bookings
+      tags: &a8
+        - Operations - Bookings
+  /api/v1/operations/bookings/{bookingCode}:
+    get:
+      description:
+        Retrieve detailed information about a specific booking. Includes
+        all line items and status history.
+      operationId: BookingOperationController_getBookingDetail_v1
+      parameters:
+        - name: bookingCode
+          required: true
+          in: path
+          description: Unique booking code
+          schema:
+            example: BK20260510001
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetBookingDetailDto'
+              example:
+                success: true
+                data:
+                  bookingCode: BK20260510001
+                  status: PENDING_PAYMENT
+                  concertTitle: Summer Live 2026
+                  eventDate: 2026-08-01T19:00:00.000Z
+                  subtotalAmount: '300.00'
+                  discountAmount: '30.00'
+                  totalAmount: '270.00'
+                  reservedAt: 2026-05-10T10:00:00.000Z
+                  paymentDeadlineAt: 2026-05-10T11:00:00.000Z
+                  paidAt: null
+                  cancelledAt: null
+                  cancelReason: null
+                  voucherCode: WELCOME50
+                  voucherDiscountAmount: '30.00'
+                  items:
+                    - ticketCategoryId: 12
+                      categoryName: VIP
+                      quantity: 2
+                      unitPrice: '150.00'
+                      lineTotal: '300.00'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      security: *a7
+      summary: Get booking detail
+      tags: *a8
+  /api/v1/operations/bookings/{bookingCode}/status:
+    post:
+      description:
+        Apply a controlled manual transition to a booking and record the
+        audit trail.
+      operationId: BookingOperationController_updateBookingStatus_v1
+      parameters:
+        - name: bookingCode
+          required: true
+          in: path
+          description: Unique booking code
+          schema:
+            example: BK20260510001
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBookingStatusDto'
+            example:
+              status: CANCELLED
+              reason: Manual cancellation after customer support review
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GetBookingDetailDto'
+              example:
+                success: true
+                data:
+                  bookingCode: BK20260510001
+                  status: CANCELLED
+                  concertTitle: Summer Live 2026
+                  eventDate: 2026-08-01T19:00:00.000Z
+                  subtotalAmount: '300.00'
+                  discountAmount: '30.00'
+                  totalAmount: '270.00'
+                  reservedAt: 2026-05-10T10:00:00.000Z
+                  paymentDeadlineAt: null
+                  paidAt: null
+                  cancelledAt: 2026-05-10T10:50:00.000Z
+                  cancelReason: Manual cancellation after customer support review
+                  voucherCode: WELCOME50
+                  voucherDiscountAmount: '30.00'
+                  items:
+                    - ticketCategoryId: 12
+                      categoryName: VIP
+                      quantity: 2
+                      unitPrice: '150.00'
+                      lineTotal: '300.00'
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      security: *a7
+      summary: Manually update booking status
+      tags: *a8
+  /api/v1/vouchers/{code}:
+    get:
+      description:
+        Returns voucher details only when the voucher is active, in valid
+        window, and has remaining usage.
+      operationId: VoucherCustomerController_getVoucherByCode_v1
+      parameters:
+        - name: code
+          required: true
+          in: path
+          description: Voucher code
+          schema:
+            example: WELCOME50
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerVoucherDetailDto'
+              example:
+                success: true
+                data:
+                  voucherCode: WELCOME50
+                  discountType: FIXED_AMOUNT
+                  discountValue: 50000
+                  maxUsage: 100
+                  remainingUsage: 55
+                  startAt: 2026-05-09T00:00:00.000Z
+                  endAt: 2026-06-09T23:59:59.000Z
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      security:
+        - bearerAuth: []
+      summary: Get voucher by code
+      tags:
+        - Vouchers
+  /api/v1/operations/vouchers:
+    post:
+      description: Create a new voucher campaign with quota and active window
+      operationId: VoucherOperationController_createVoucher_v1
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateVoucherDto'
+            example:
+              code: WELCOME50
+              description: Launch week discount campaign
+              discountType: FIXED_AMOUNT
+              discountValue: 50000
+              usageQuota: 100
+              perUserLimit: 1
+              startsAt: 2026-05-09T00:00:00.000Z
+              endsAt: 2026-06-09T23:59:59.000Z
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationVoucherDto'
+              example:
+                success: true
+                data:
+                  id: 1
+                  code: WELCOME50
+                  description: Launch week discount campaign
+                  discountType: FIXED_AMOUNT
+                  discountValue: 50000
+                  usageQuota: 100
+                  usedCount: 0
+                  perUserLimit: 1
+                  startsAt: 2026-05-09T00:00:00.000Z
+                  endsAt: 2026-06-09T23:59:59.000Z
+                  isActive: true
+                  createdAt: 2026-05-09T09:00:00.000Z
+                  updatedAt: 2026-05-09T09:00:00.000Z
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      security: &a9
+        - bearerAuth: []
+      summary: Create voucher campaign
+      tags: &a10
+        - Operations - Vouchers
+    get:
+      description: Returns a paginated list of vouchers for operation use
+      operationId: VoucherOperationController_listVouchers_v1
+      parameters:
+        - name: page
+          required: false
+          in: query
+          description: Page number (1-indexed)
+          schema:
+            minimum: 1
+            default: 1
+            example: 1
+            type: integer
+        - name: limit
+          required: false
+          in: query
+          description: Items per page
+          schema:
+            minimum: 1
+            maximum: 100
+            default: 20
+            example: 20
+            type: integer
+        - name: code
+          required: false
+          in: query
+          description: Filter by voucher code (exact match, case-insensitive)
+          schema:
+            example: WELCOME50
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - type: object
+                    properties:
+                      success:
+                        type: boolean
+                        example: true
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/OperationVoucherDto'
+                      meta:
+                        type: object
+                        properties:
+                          page:
+                            type: integer
+                            example: 1
+                          limit:
+                            type: integer
+                            example: 20
+                          totalItems:
+                            type: integer
+                            example: 125
+                          totalPages:
+                            type: integer
+                            example: 7
+              example:
+                success: true
+                data:
+                  - id: 1
+                    code: WELCOME50
+                    description: Launch week discount campaign
+                    discountType: FIXED_AMOUNT
+                    discountValue: 50000
+                    usageQuota: 100
+                    usedCount: 45
+                    perUserLimit: 1
+                    startsAt: 2026-05-09T00:00:00.000Z
+                    endsAt: 2026-06-09T23:59:59.000Z
+                    isActive: true
+                    createdAt: 2026-05-09T09:00:00.000Z
+                    updatedAt: 2026-05-09T09:00:00.000Z
+                  - id: 2
+                    code: SUMMER25
+                    description: Summer sale 25% off applicable concerts
+                    discountType: FIXED_AMOUNT
+                    discountValue: 25000
+                    usageQuota: 500
+                    usedCount: 120
+                    perUserLimit: 2
+                    startsAt: 2026-06-01T00:00:00.000Z
+                    endsAt: 2026-08-31T23:59:59.000Z
+                    isActive: true
+                    createdAt: 2026-05-15T10:00:00.000Z
+                    updatedAt: 2026-05-15T10:00:00.000Z
+                meta:
+                  page: 1
+                  limit: 20
+                  totalItems: 8
+                  totalPages: 1
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      security: *a9
+      summary: List vouchers (paginated)
+      tags: *a10
+  /api/v1/operations/vouchers/{id}/status:
+    patch:
+      description: Enable or disable a voucher campaign
+      operationId: VoucherOperationController_updateVoucherStatus_v1
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Voucher identifier
+          schema:
+            example: 1
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateVoucherStatusDto'
+            example:
+              isActive: false
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationVoucherDto'
+              example:
+                success: true
+                data:
+                  id: 1
+                  code: WELCOME50
+                  description: Launch week discount campaign
+                  discountType: FIXED_AMOUNT
+                  discountValue: 50000
+                  usageQuota: 100
+                  usedCount: 45
+                  perUserLimit: 1
+                  startsAt: 2026-05-09T00:00:00.000Z
+                  endsAt: 2026-06-09T23:59:59.000Z
+                  isActive: false
+                  createdAt: 2026-05-09T09:00:00.000Z
+                  updatedAt: 2026-05-10T10:00:00.000Z
+        '400':
+          description: Bad Request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '403':
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '404':
+          description: Not Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '422':
+          description: Unprocessable Entity
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+        '500':
+          description: Internal Server Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+      security: *a9
+      summary: Update voucher status
+      tags: *a10
+  /api/v1/health:
+    get:
+      description: Check API availability and service status
+      operationId: AppController_healthCheck_v1
+      parameters: []
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                example:
+                  success: true
+                  data:
+                    status: ok
+                    service: event-ticket-booking-system
+                    timestamp: 2026-05-10T08:00:00.000Z
+      summary: Health check
+      tags:
+        - Health
+info:
+  title: Concert Ticket Booking API
+  description: Simple OpenAPI spec for the startup-scale concert booking backend assignment.
+  version: 1.0.0
+  contact: {}
+tags:
+  - name: Auth
+    description: ''
+  - name: Concerts
+    description: ''
+  - name: Bookings
+    description: ''
+  - name: Vouchers
+    description: ''
+servers: []
+components:
+  securitySchemes:
+    bearerAuth:
+      scheme: bearer
+      bearerFormat: JWT
+      type: http
+  schemas:
+    AuthLoginRequestDto:
+      type: object
+      properties:
+        email:
+          type: string
+          example: operator@example.com
+        password:
+          type: string
+          example: password
+      required:
+        - email
+        - password
+    AuthLoginUserDto:
+      type: object
+      properties:
+        id:
+          type: number
+          example: 1
+        email:
+          type: string
+          example: operator@example.com
+        role:
+          type: string
+          enum:
+            - CUSTOMER
+            - OPERATOR
+            - ADMIN
+          example: OPERATOR
+      required:
+        - id
+        - email
+        - role
+    AuthLoginResponseDto:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          example: jwt-token
+        user:
+          $ref: '#/components/schemas/AuthLoginUserDto'
+      required:
+        - accessToken
+        - user
+    ErrorDetailDto:
+      type: object
+      properties:
+        code:
+          type: string
+          example: ERROR_CODE
+        message:
+          type: string
+          example: A human readable error message
+        details:
+          type: object
+      required:
+        - code
+        - message
+    ErrorResponseDto:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          $ref: '#/components/schemas/ErrorDetailDto'
+      required:
+        - success
+        - error
+    GetConcertListItemDto:
+      type: object
+      properties:
+        id:
+          type: number
+          description: Unique concert identifier
+          example: 1
+        title:
+          type: string
+          description: Concert title
+          example: Summer Live 2026
+        eventDate:
+          format: date-time
+          type: string
+          description: Concert event date and time
+          example: 2026-08-01T19:00:00.000Z
+        venueName:
+          type: string
+          description: Venue name
+          example: Central Arena
+        saleStatus:
+          type: string
+          description: Sale status (DRAFT, PUBLISHED)
+          example: PUBLISHED
+        categoryCount:
+          type: number
+          description: Number of ticket categories available
+          example: 3
+      required:
+        - id
+        - title
+        - eventDate
+        - venueName
+        - saleStatus
+        - categoryCount
+    TicketCategorySummaryDto:
+      type: object
+      properties:
+        id:
+          type: number
+          description: Unique identifier for the ticket category
+          example: 1
+        name:
+          type: string
+          description: Category name (e.g., VIP, Standard)
+          example: VIP
+        price:
+          type: string
+          description: Price in the specified currency
+          example: '150.00'
+        currency:
+          type: string
+          description: Currency code
+          example: VND
+        availableQuantity:
+          type: number
+          description: Number of tickets available for purchase
+          example: 450
+        sortOrder:
+          type: number
+          description: Sort order for displaying categories
+          example: 1
+        isActive:
+          type: boolean
+          description: Whether this category is active
+          example: true
+      required:
+        - id
+        - name
+        - price
+        - currency
+        - availableQuantity
+        - sortOrder
+        - isActive
+    GetConcertDetailDto:
+      type: object
+      properties:
+        id:
+          type: number
+          description: Unique concert identifier
+          example: 1
+        title:
+          type: string
+          description: Concert title
+          example: Summer Live 2026
+        description:
+          type: string
+          description: Detailed description of the concert
+          example: Experience an unforgettable night of live music featuring top artists.
+        eventDate:
+          format: date-time
+          type: string
+          description: Concert event date and time
+          example: 2026-08-01T19:00:00.000Z
+        venueName:
+          type: string
+          description: Venue name and location
+          example: Central Arena
+        saleStatus:
+          type: string
+          description: Sale status
+          example: PUBLISHED
+        categories:
+          description: Array of available ticket categories with pricing
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketCategorySummaryDto'
+        createdAt:
+          format: date-time
+          type: string
+          description: Concert creation timestamp
+          example: 2026-01-01T00:00:00.000Z
+        updatedAt:
+          format: date-time
+          type: string
+          description: Concert last update timestamp
+          example: 2026-01-01T00:00:00.000Z
+      required:
+        - id
+        - title
+        - description
+        - eventDate
+        - venueName
+        - saleStatus
+        - categories
+        - createdAt
+        - updatedAt
+    CreateConcertDto:
+      type: object
+      properties:
+        title:
+          type: string
+          description: Concert title
+          example: Summer Live 2026
+          minLength: 1
+        description:
+          type: string
+          description: Detailed description of the concert
+          example:
+            Experience an unforgettable night of live music with top performing
+            artists.
+        eventDate:
+          type: string
+          description: Concert event date and time (ISO 8601 format)
+          example: 2026-08-01T19:00:00.000Z
+        venueName:
+          type: string
+          description: Venue name
+          example: Central Arena
+      required:
+        - title
+        - description
+        - eventDate
+        - venueName
+    OperationConcertResponseDto:
+      type: object
+      properties:
+        id:
+          type: number
+          description: Unique concert identifier
+          example: 1
+        title:
+          type: string
+          description: Concert title
+          example: Summer Live 2026
+        description:
+          type: string
+          description: Concert description
+        eventDate:
+          format: date-time
+          type: string
+          description: Concert event date
+          example: 2026-08-01T19:00:00.000Z
+        venueName:
+          type: string
+          description: Venue name
+          example: Central Arena
+        saleStatus:
+          type: string
+          description: Current sale status
+          example: DRAFT
+        createdAt:
+          format: date-time
+          type: string
+          description: Creation timestamp
+          example: 2026-01-01T00:00:00.000Z
+        updatedAt:
+          format: date-time
+          type: string
+          description: Last update timestamp
+          example: 2026-01-01T00:00:00.000Z
+      required:
+        - id
+        - title
+        - description
+        - eventDate
+        - venueName
+        - saleStatus
+        - createdAt
+        - updatedAt
+    UpdateConcertStatusDto:
+      type: object
+      properties:
+        saleStatus:
+          type: string
+          description: Target sale status
+          example: PUBLISHED
+          enum:
+            - PUBLISHED
+      required:
+        - saleStatus
+    CreateTicketCategoryDto:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Category name (e.g., VIP, Standard)
+          example: VIP
+          minLength: 1
+        price:
+          type: number
+          description: Category price in smallest currency unit (e.g., cents for VND)
+          example: 150000
+          minimum: 1
+        totalQuantity:
+          type: number
+          description: Total number of tickets available for this category
+          example: 100
+          minimum: 1
+        currency:
+          type: string
+          description: Currency code (ISO 4217)
+          example: VND
+          minLength: 3
+          maxLength: 3
+          default: VND
+        sortOrder:
+          type: number
+          description: Display sort order
+          example: 0
+          minimum: 0
+          default: 0
+        isActive:
+          type: boolean
+          description: Whether this category is active
+          example: true
+          default: true
+      required:
+        - name
+        - price
+        - totalQuantity
+    TicketCategoryResponseDto:
+      type: object
+      properties:
+        id:
+          type: number
+          description: Unique ticket category identifier
+          example: 1
+        concertId:
+          type: number
+          description: Concert identifier
+          example: 1
+        name:
+          type: string
+          description: Category name
+          example: VIP
+        price:
+          type: string
+          description: Price in smallest currency unit
+          example: 150000
+        currency:
+          type: string
+          description: Currency code
+          example: VND
+        sortOrder:
+          type: number
+          description: Display sort order
+          example: 0
+        isActive:
+          type: boolean
+          description: Whether category is active
+          example: true
+        totalQuantity:
+          type: number
+          description: Total tickets for this category
+          example: 100
+        reservedQuantity:
+          type: number
+          description: Currently reserved tickets
+          example: 0
+        availableQuantity:
+          type: number
+          description: Available tickets for booking
+          example: 100
+        createdAt:
+          format: date-time
+          type: string
+          description: When category was created
+          example: 2026-05-09T09:00:00.000Z
+        updatedAt:
+          format: date-time
+          type: string
+          description: When category was last updated
+          example: 2026-05-09T09:00:00.000Z
+      required:
+        - id
+        - concertId
+        - name
+        - price
+        - currency
+        - sortOrder
+        - isActive
+        - totalQuantity
+        - reservedQuantity
+        - availableQuantity
+        - createdAt
+        - updatedAt
+    CreateBookingDto:
+      type: object
+      properties:
+        concertId:
+          type: number
+          description: Concert identifier
+          example: 1
+        ticketCategoryId:
+          type: number
+          description: Ticket category identifier
+          example: 12
+        quantity:
+          type: number
+          description: Ticket quantity
+          example: 2
+        voucherCode:
+          type: string
+          description: Optional voucher code
+          example: WELCOME50
+      required:
+        - concertId
+        - ticketCategoryId
+        - quantity
+    BookingItemDto:
+      type: object
+      properties:
+        ticketCategoryId:
+          type: number
+          description: Ticket category identifier
+          example: 1
+        categoryName:
+          type: string
+          description: Ticket category name
+          example: VIP
+        quantity:
+          type: number
+          description: Quantity of tickets
+          example: 2
+        unitPrice:
+          type: string
+          description: Unit price per ticket
+          example: '150.00'
+        lineTotal:
+          type: string
+          description: Total for this line item
+          example: '300.00'
+      required:
+        - ticketCategoryId
+        - categoryName
+        - quantity
+        - unitPrice
+        - lineTotal
+    GetBookingDetailDto:
+      type: object
+      properties:
+        bookingCode:
+          type: string
+          description: Unique booking code
+          example: BK20260510001
+        status:
+          type: string
+          description: Booking status
+          enum:
+            - RECEIVED
+            - PENDING_PAYMENT
+            - PAID
+            - CANCELLED
+          example: PENDING_PAYMENT
+        concertTitle:
+          type: string
+          description: Concert title
+          example: Summer Live 2026
+        eventDate:
+          type: string
+          description: Concert event date
+          example: 2026-08-01T19:00:00.000Z
+        subtotalAmount:
+          type: string
+          description: Subtotal amount before discount
+          example: '300.00'
+        discountAmount:
+          type: string
+          description: Discount amount from voucher
+          example: '30.00'
+        totalAmount:
+          type: string
+          description: Final total amount
+          example: '270.00'
+        reservedAt:
+          type: string
+          description: When the booking was created
+          example: 2026-05-10T10:00:00.000Z
+        paymentDeadlineAt:
+          type: object
+          description: Payment deadline (if pending)
+          example: 2026-05-10T11:00:00.000Z
+          nullable: true
+        paidAt:
+          type: object
+          description: When payment was completed (if paid)
+          example: 2026-05-10T10:30:00.000Z
+          nullable: true
+        cancelledAt:
+          type: object
+          description: When booking was cancelled (if cancelled)
+          example: 2026-05-10T10:50:00.000Z
+          nullable: true
+        cancelReason:
+          type: object
+          description: Reason for cancellation (if applicable)
+          example: User requested cancellation
+          nullable: true
+        voucherCode:
+          type: object
+          description: Applied voucher code, if any
+          example: WELCOME50
+          nullable: true
+        voucherDiscountAmount:
+          type: object
+          description: Voucher discount amount, if any
+          example: '30.00'
+          nullable: true
+        items:
+          description: Line items in the booking
+          type: array
+          items:
+            $ref: '#/components/schemas/BookingItemDto'
+      required:
+        - bookingCode
+        - status
+        - concertTitle
+        - eventDate
+        - subtotalAmount
+        - discountAmount
+        - totalAmount
+        - reservedAt
+        - paymentDeadlineAt
+        - paidAt
+        - cancelledAt
+        - cancelReason
+        - voucherCode
+        - voucherDiscountAmount
+        - items
+    CancelBookingDto:
+      type: object
+      properties:
+        reason:
+          type: string
+          description: Optional cancellation reason
+          example: Customer requested cancellation
+    GetBookingListItemDto:
+      type: object
+      properties:
+        bookingCode:
+          type: string
+          description: Unique booking code
+          example: BK20260510001
+        status:
+          type: string
+          description: Booking status
+          enum:
+            - RECEIVED
+            - PENDING_PAYMENT
+            - PAID
+            - CANCELLED
+          example: PENDING_PAYMENT
+        userId:
+          type: number
+          description: Customer user ID
+          example: 1
+        concertId:
+          type: number
+          description: Concert ID
+          example: 1
+        concertTitle:
+          type: string
+          description: Concert title
+          example: Summer Live 2026
+        totalAmount:
+          type: string
+          description: Total booking amount
+          example: '270.00'
+        reservedAt:
+          type: string
+          description: When the booking was created
+          example: 2026-05-10T10:00:00.000Z
+        paidAt:
+          type: object
+          description: When payment was completed (if paid)
+          example: 2026-05-10T10:30:00.000Z
+          nullable: true
+        cancelledAt:
+          type: object
+          description: When booking was cancelled (if cancelled)
+          example: 2026-05-10T10:50:00.000Z
+          nullable: true
+      required:
+        - bookingCode
+        - status
+        - userId
+        - concertId
+        - concertTitle
+        - totalAmount
+        - reservedAt
+        - paidAt
+        - cancelledAt
+    UpdateBookingStatusDto:
+      type: object
+      properties:
+        status:
+          type: string
+          description: Target booking status for the manual update
+          enum:
+            - PAID
+            - CANCELLED
+          example: CANCELLED
+        reason:
+          type: string
+          description: Optional reason recorded in the booking audit trail
+          example: Manual cancellation after customer support review
+          maxLength: 500
+      required:
+        - status
+    CustomerVoucherDetailDto:
+      type: object
+      properties:
+        voucherCode:
+          type: string
+          description: Voucher code
+          example: WELCOME50
+        discountType:
+          type: string
+          description: Discount type
+          enum:
+            - FIXED_AMOUNT
+          example: FIXED_AMOUNT
+        discountValue:
+          type: number
+          description: Discount value in smallest currency unit
+          example: 50000
+        maxUsage:
+          type: number
+          description: Maximum total usage count for this voucher
+          example: 100
+        remainingUsage:
+          type: number
+          description: Remaining usage count available
+          example: 55
+        startAt:
+          format: date-time
+          type: string
+          description: Start time of voucher active window
+          example: 2026-05-09T00:00:00.000Z
+        endAt:
+          format: date-time
+          type: string
+          description: End time of voucher active window
+          example: 2026-06-09T23:59:59.000Z
+      required:
+        - voucherCode
+        - discountType
+        - discountValue
+        - maxUsage
+        - remainingUsage
+        - startAt
+        - endAt
+    CreateVoucherDto:
+      type: object
+      properties:
+        code:
+          type: string
+          description: Voucher code (uppercase letters, digits, underscore, hyphen)
+          example: WELCOME50
+          maxLength: 100
+        description:
+          type: string
+          description: Voucher description for operation context
+          example: Launch week discount campaign
+        discountType:
+          type: string
+          description: Voucher discount type
+          enum:
+            - FIXED_AMOUNT
+          example: FIXED_AMOUNT
+        discountValue:
+          type: number
+          description: Discount value in smallest currency unit
+          example: 50000
+          minimum: 1
+        usageQuota:
+          type: number
+          description: Maximum total usage count for this voucher
+          example: 100
+          minimum: 1
+        perUserLimit:
+          type: number
+          description: Maximum usage per user
+          example: 1
+          minimum: 1
+        startsAt:
+          type: string
+          description: Voucher activation start time (ISO 8601)
+          example: 2026-05-09T00:00:00.000Z
+        endsAt:
+          type: string
+          description: Voucher activation end time (ISO 8601)
+          example: 2026-06-09T23:59:59.000Z
+      required:
+        - code
+        - discountType
+        - discountValue
+        - usageQuota
+        - perUserLimit
+        - startsAt
+        - endsAt
+    OperationVoucherDto:
+      type: object
+      properties:
+        id:
+          type: number
+          description: Voucher identifier
+          example: 1
+        code:
+          type: string
+          description: Voucher code
+          example: WELCOME50
+        description:
+          type: object
+          description: Voucher description
+          example: Launch week discount campaign
+        discountType:
+          type: string
+          description: Discount type
+          enum:
+            - FIXED_AMOUNT
+          example: FIXED_AMOUNT
+        discountValue:
+          type: number
+          description: Discount value in smallest currency unit
+          example: 50000
+        usageQuota:
+          type: number
+          description: Total usage quota
+          example: 100
+        usedCount:
+          type: number
+          description: Total consumed usage count (ACTIVE + USED)
+          example: 45
+        perUserLimit:
+          type: number
+          description: Maximum usage per user
+          example: 1
+        startsAt:
+          format: date-time
+          type: string
+          description: Voucher active start time
+          example: 2026-05-09T00:00:00.000Z
+        endsAt:
+          format: date-time
+          type: string
+          description: Voucher active end time
+          example: 2026-06-09T23:59:59.000Z
+        isActive:
+          type: boolean
+          description: Whether voucher is active
+          example: true
+        createdAt:
+          format: date-time
+          type: string
+          description: Creation timestamp
+          example: 2026-05-09T09:00:00.000Z
+        updatedAt:
+          format: date-time
+          type: string
+          description: Last update timestamp
+          example: 2026-05-09T09:00:00.000Z
+      required:
+        - id
+        - code
+        - discountType
+        - discountValue
+        - usageQuota
+        - usedCount
+        - perUserLimit
+        - startsAt
+        - endsAt
+        - isActive
+        - createdAt
+        - updatedAt
+    UpdateVoucherStatusDto:
+      type: object
+      properties:
+        isActive:
+          type: boolean
+          description: Whether voucher is active
+          example: true
+      required:
+        - isActive

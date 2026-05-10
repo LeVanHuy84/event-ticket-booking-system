@@ -106,26 +106,28 @@ Model ticket inventory by quantity per category instead of by individual seat.
 - The system does not support seat maps or seat-level selection
 - It is less feature-rich than a full venue seating product
 
-## ADR-006: Use Payment Simulation
+## ADR-006: Model Payment Session Within Booking
 
 ### Context
 
-The project needs a realistic pending-payment workflow without integrating a real payment gateway in the current scope.
+The project requires a realistic booking flow that includes waiting-for-payment behavior, but integrating a real payment gateway is outside the current scope.
 
 ### Decision
 
-Model payment as a simulation module that moves bookings through payment waiting and completion states.
+Instead of implementing a full payment module, the system models a lightweight payment session entity within the booking workflow. This session represents payment states such as pending, completed, or expired, allowing bookings to transition through realistic payment-related states.
 
 ### Consequences
 
-- The booking lifecycle stays realistic
-- The system can demonstrate pending payment and timeout behavior
-- The architecture stays self-contained
+- The booking lifecycle can represent pending and completed payment states realistically
+- Timeout and payment expiration behavior can be demonstrated
+- The architecture remains simple and self-contained
+- No external payment provider integration is required
 
 ### Trade-Offs
 
-- It is not a real payment integration
-- Payment edge cases are represented only at the workflow level
+- The system does not perform real payment processing
+- Payment-related edge cases are only represented at the workflow and state-management level
+- Advanced payment concerns such as transactions, refunds, and gateway callbacks are out of scope
 
 ## ADR-007: Use Asynchronous Reservation Timeout Cleanup
 

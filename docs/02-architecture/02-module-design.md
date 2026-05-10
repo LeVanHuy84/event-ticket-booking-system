@@ -73,7 +73,7 @@ The goal is to avoid circular dependencies and keep each module independently un
 
 - Concert Module for ticket inventory checks
 - Voucher Module for voucher validation and usage registration
-- Payment Simulation Module for pending payment state handling
+- Payment Session for local payment state management
 - Redis for idempotency and reservation coordination
 - BullMQ for delayed reservation timeout jobs
 
@@ -117,34 +117,6 @@ The goal is to avoid circular dependencies and keep each module independently un
 - Release or mark voucher usage based on booking outcome
 - Read voucher campaign status for operators
 
-## Payment Simulation Module
-
-### Responsibilities
-
-- Simulate a payment waiting state
-- Record payment-related state transitions
-- Provide a controlled abstraction for payment completion in this scoped system
-
-### Main Entities
-
-- PaymentSession
-
-### Key Services
-
-- PaymentSimulationService
-- PaymentStateService
-
-### Internal Dependencies
-
-- PostgreSQL for payment state persistence
-- Booking Module for booking linkage
-
-### Exposed Interfaces
-
-- Start payment waiting state
-- Mark payment as completed or timed out in the simulation flow
-- Read payment status for booking detail views
-
 ## Operator Responsibilities
 
 Operator and admin workflows are distributed across existing modules:
@@ -159,7 +131,7 @@ Operator actions do not require a separate module. Instead, they invoke the same
 
 The safest structure is:
 
-- Booking Module can depend on Concert, Voucher, Payment Simulation, Redis, and BullMQ
+- Booking Module can depend on Concert, Voucher, Redis, and BullMQ
 - Voucher Module should not depend on Booking internals except through a narrow interface when necessary
 - Concert Module should own ticket inventory publication and availability reads
 - All modules should expose read interfaces for operator inspection

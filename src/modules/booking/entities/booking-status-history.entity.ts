@@ -30,6 +30,6 @@ export class BookingStatusHistory extends BaseEntity {
   })
   changedByType: BookingStatusHistoryChangedByType;
 
-  @Column({ name: 'changed_by_id', type: 'int' })
-  changedById: number;
+  @Column({ name: 'changed_by_id', type: 'int', nullable: true })
+  changedById: number | null;
 }

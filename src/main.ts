@@ -2,6 +2,10 @@ import { Logger, ValidationPipe, VersioningType } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
+import { writeFileSync } from 'fs';
+import { join } from 'path';
+import { stringify } from 'yaml';
+
 import { AppModule } from './app.module';
 
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
@@ -17,6 +21,7 @@ async function bootstrap() {
   app.enableVersioning({
     type: VersioningType.URI,
   });
+
   app.setGlobalPrefix('api');
 
   app.useGlobalPipes(
@@ -35,7 +40,7 @@ async function bootstrap() {
 
   app.useGlobalFilters(new AllExceptionsFilter(logger));
 
-  if (process.env.NODE_ENV == 'development') {
+  if (process.env.NODE_ENV === 'development') {
     const swaggerConfig = new DocumentBuilder()
       .setTitle('Concert Ticket Booking API')
       .setDescription(
@@ -61,13 +66,24 @@ async function bootstrap() {
     });
 
     SwaggerModule.setup('api/docs', app, swaggerDocument, {
-      swaggerOptions: { persistAuthorization: true },
+      swaggerOptions: {
+        persistAuthorization: true,
+      },
     });
+
+    // Export swagger.yml
+    const yamlDocument = stringify(swaggerDocument);
+
+    writeFileSync(join(process.cwd(), 'swagger.yml'), yamlDocument, 'utf8');
+
+    logger.log('Swagger YAML exported: swagger.yml');
   }
 
   await app.listen(process.env.PORT ?? 3000);
+
   console.log(`Application is running on: ${await app.getUrl()}`);
-  if (process.env.NODE_ENV == 'development') {
+
+  if (process.env.NODE_ENV === 'development') {
     console.log(`Swagger docs available at: ${await app.getUrl()}/api/docs`);
   }
 }
