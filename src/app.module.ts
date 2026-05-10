@@ -9,6 +9,7 @@ import { RedisModule } from './redis/redis.module';
 import { QueueModule } from './queue/queue.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { ConcertModule } from './modules/concert/concert.module';
+import { VoucherModule } from './modules/voucher/voucher.module';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { ConcertModule } from './modules/concert/concert.module';
     }),
     AuthModule,
     ConcertModule,
+    VoucherModule,
     RedisModule,
     QueueModule,
   ],
