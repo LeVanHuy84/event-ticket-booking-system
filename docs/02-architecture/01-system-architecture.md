@@ -104,7 +104,6 @@ flowchart LR
     PaymentModule --> PostgreSQL
 
     BookingModule --> Redis[(Redis)]
-    VoucherModule --> Redis
     BookingModule --> BullMQ[BullMQ Queue]
 
     BullMQ --> Worker[Worker Process]

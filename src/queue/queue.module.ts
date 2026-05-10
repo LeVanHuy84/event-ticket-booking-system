@@ -1,9 +1,16 @@
-import { Module } from '@nestjs/common';
+import { Module, OnModuleDestroy } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { Queue } from 'bullmq';
-import { REDIS_CLIENT } from '../redis/redis.constants';
+import { JobScheduler, Queue } from 'bullmq';
 import { QueueService } from './queue.service';
-import { QUEUE_CLIENT } from './queue.constants';
+import { QUEUE_CLIENT, QUEUE_SCHEDULER } from './queue.constants';
+
+class QueueSchedulerProvider implements OnModuleDestroy {
+  constructor(private readonly scheduler: JobScheduler) {}
+
+  async onModuleDestroy(): Promise<void> {
+    await this.scheduler.close();
+  }
+}
 
 @Module({
   imports: [ConfigModule],
@@ -42,6 +49,36 @@ import { QUEUE_CLIENT } from './queue.constants';
         });
       },
       inject: [ConfigService],
+    },
+    {
+      provide: QUEUE_SCHEDULER,
+      useFactory: async (
+        configService: ConfigService,
+      ): Promise<JobScheduler> => {
+        const queueName =
+          configService.get<string>('queue.name') || 'booking-queue';
+        const redisConfig = configService.get<{
+          host: string;
+          port: number;
+          password?: string;
+        }>('redis');
+        const scheduler = new JobScheduler(queueName, {
+          connection: {
+            host: redisConfig?.host || 'localhost',
+            port: redisConfig?.port || 6379,
+            password: redisConfig?.password,
+          },
+        });
+        await scheduler.waitUntilReady();
+        return scheduler;
+      },
+      inject: [ConfigService],
+    },
+    {
+      provide: QueueSchedulerProvider,
+      useFactory: (scheduler: JobScheduler) =>
+        new QueueSchedulerProvider(scheduler),
+      inject: [QUEUE_SCHEDULER],
     },
     QueueService,
   ],
