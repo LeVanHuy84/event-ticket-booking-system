@@ -6,6 +6,7 @@ import { BookingExpirationWorkerService } from './booking-expiration.worker';
 import { BOOKING_EXPIRATION_JOB_NAME } from '../constants';
 
 const mockWorkerClose = jest.fn();
+const mockWorkerOn = jest.fn().mockReturnThis();
 
 jest.mock('bullmq', () => ({
   Worker: jest.fn().mockImplementation((queueName, processor, options) => ({
@@ -13,6 +14,7 @@ jest.mock('bullmq', () => ({
     processor,
     options,
     close: mockWorkerClose,
+    on: mockWorkerOn,
   })),
 }));
 
@@ -43,6 +45,7 @@ describe('BookingExpirationWorkerService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockWorkerOn.mockClear();
 
     const moduleRef = await Test.createTestingModule({
       providers: [

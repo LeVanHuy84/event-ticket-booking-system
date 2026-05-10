@@ -57,11 +57,9 @@ export class BookingExpirationWorkerService
   }
 
   async onModuleDestroy(): Promise<void> {
-    console.log('BookingExpirationWorkerService: Destroying worker...');
     if (this.worker) {
       await this.worker.close();
       this.worker = null;
     }
-    console.log('BookingExpirationWorkerService: Worker destroyed');
   }
 }
