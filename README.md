@@ -37,9 +37,9 @@ Implements the end-to-end booking lifecycle: create bookings, attach booking ite
 
 Supports voucher creation, listing, activation/deactivation, public voucher lookup, and booking-time voucher validation. Voucher usage is tracked separately so reservations can later be consumed or released by booking transitions.
 
-### Payment Module
+### Local Payment Session Tracking
 
-Tracks payment-session state for a booking. The current implementation uses local payment-session records and status transitions rather than an external payment gateway integration.
+Tracks a booking payment session using a local `PaymentSession` entity. The current flow updates session state inside the booking lifecycle and does not integrate with an external payment gateway.
 
 ## Booking Flow Implementation
 
@@ -156,9 +156,18 @@ npm run seed:users
 
 ## Testing
 
-The repository already includes unit tests and integration tests.
+The repository includes integration tests and a small end-to-end smoke check. The main coverage is focused on backend booking, inventory, voucher, and expiration flows rather than broad production-grade e2e scenarios. Booking/inventory consistency is treated as the highest-risk business area and receives the most targeted validation.
 
-Run the full unit test suite:
+## Test Scope
+
+- Unit coverage is not organized under a dedicated `test/unit` folder in this branch; the repository prioritizes service and repository behavior through targeted Jest-based validation and integration harnesses.
+- Integration tests under `test/integration/booking/` validate booking correctness against PostgreSQL-backed persistence, including booking creation, transactional rollback, voucher usage, payment session state, and status history.
+- Concurrency scenarios are explicitly tested by running parallel booking attempts against limited ticket inventory and voucher quotas to verify oversell protection and voucher consistency.
+- Booking correctness is validated by asserting persisted state after each flow: booking status, inventory reserved/available/sold balances, voucher usage state, payment session lifecycle, and status history transitions.
+- BullMQ expiration behavior is validated at the worker/service orchestration level by processing overdue pending bookings, releasing reserved inventory and vouchers, expiring payment sessions, and ensuring repeated expiration runs remain idempotent.
+- This repository intentionally prioritizes focused unit/integration validation over broad external e2e coverage within the assignment timeframe.
+
+Run the full test suite:
 
 ```bash
 npm test
@@ -190,10 +199,10 @@ The tested business-critical workflows include:
 - inventory protection
 - expiration handling
 - booking transitions
-- BullMQ worker behavior
+- BullMQ expiration job handling
 - idempotency
 
-The integration suite under `test/integration/booking/` exercises real PostgreSQL-backed persistence and verifies the concurrency and state-transition rules that matter most for this assignment.
+The integration suite under `test/integration/booking/` exercises real PostgreSQL-backed persistence and verifies core booking concurrency and state-transition behavior.
 
 ## API Documentation
 
